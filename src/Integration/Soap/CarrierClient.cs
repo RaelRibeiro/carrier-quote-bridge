@@ -5,11 +5,9 @@ using System.Xml.Linq;
 
 namespace CarrierQuoteBridge;
 
-public sealed record QuoteRequest(string PostalCode, int WeightGrams);
-public sealed record Quote(string Currency, long PriceCents, int BusinessDays);
 public sealed class CarrierProtocolException : Exception { }
 
-public sealed class CarrierClient(HttpClient client)
+public sealed class CarrierClient(HttpClient client) : IQuoteProvider
 {
     private static readonly XNamespace Soap = "http://schemas.xmlsoap.org/soap/envelope/";
     private static readonly XNamespace Carrier = "urn:carrier-quote:v1";

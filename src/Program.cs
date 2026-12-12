@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using CarrierQuoteBridge;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,26 +11,7 @@ var client = builder.Services.AddHttpClient<CarrierClient>(http =>
 });
 if (demo)
     client.ConfigurePrimaryHttpMessageHandler(() => new DemoCarrier());
+builder.Services.AddTransient<IQuoteProvider>(services => services.GetRequiredService<CarrierClient>());
 var app = builder.Build();
-app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
-app.MapPost("/quotes", async (QuoteRequest request, CarrierClient carrier, CancellationToken cancellation) =>
-{
-    if (!Regex.IsMatch(request.PostalCode ?? "", "^[0-9]{8}$") || request.WeightGrams is < 1 or > 30000)
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["shipment"] = ["Supply an eight-digit postal code and a weight between 1 and 30000 grams."],
-        });
-    try
-    {
-        return Results.Ok(await carrier.GetQuoteAsync(request, cancellation));
-    }
-    catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-    {
-        return Results.Problem(statusCode: 504, title: "The carrier timed out");
-    }
-    catch (Exception error) when (error is HttpRequestException or CarrierProtocolException or System.Xml.XmlException)
-    {
-        return Results.Problem(statusCode: 502, title: "The carrier could not provide a valid quote");
-    }
-});
+app.MapQuotes();
 app.Run();
