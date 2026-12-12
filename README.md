@@ -2,6 +2,8 @@
 
 An ASP.NET Core service that maps a JSON shipping quote request to a SOAP carrier call and normalizes the response to BRL cents and business days.
 
+![Carrier Quote Bridge quote request and JSON response from the demo carrier](docs/preview.webp)
+
 ## Run locally
 
 With the .NET 10 SDK:
