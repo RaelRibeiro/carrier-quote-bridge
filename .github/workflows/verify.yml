@@ -1,0 +1,11 @@
+name: Verify carrier bridge
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/CarrierQuoteBridge.Checks.csproj
