@@ -11,6 +11,20 @@ const string response = """
 
 var shipment = new QuoteRequest("01001000", 1500);
 using var http = CreateHttp(response);
+using var cache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+    new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 20 });
+using var broken = CreateHttp("<Fault />");
+var circuit = new ResilientQuotes(new CarrierClient(broken), cache, TimeProvider.System);
+for (var attempt = 0; attempt < 3; attempt++)
+{
+    try { await circuit.GetQuoteAsync(shipment, default); throw new Exception("Invalid reply"); }
+    catch (CarrierProtocolException) { }
+}
+try { await circuit.GetQuoteAsync(shipment, default); throw new Exception("Circuit stayed closed"); }
+catch (CarrierUnavailable) { }
+var cached = new ResilientQuotes(new CarrierClient(http), cache, TimeProvider.System);
+var first = await cached.GetQuoteAsync(shipment, default);
+if (!ReferenceEquals(first, await cached.GetQuoteAsync(shipment, default))) throw new Exception("Cache miss");
 var quote = await new CarrierClient(http).GetQuoteAsync(shipment, CancellationToken.None);
 if (quote != new Quote("BRL", 2250, 3))
     throw new Exception("Incorrect quote mapping");

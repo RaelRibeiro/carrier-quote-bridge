@@ -16,6 +16,10 @@ internal static class QuoteEndpoints
             {
                 return Results.Ok(await carrier.GetQuoteAsync(request, cancellation));
             }
+            catch (CarrierUnavailable)
+            {
+                return Results.Problem(statusCode: 503, title: "Carrier temporarily unavailable");
+            }
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
             {
                 return Results.Problem(statusCode: 504, title: "The carrier timed out");

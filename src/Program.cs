@@ -11,7 +11,9 @@ var client = builder.Services.AddHttpClient<CarrierClient>(http =>
 });
 if (demo)
     client.ConfigurePrimaryHttpMessageHandler(() => new DemoCarrier());
-builder.Services.AddTransient<IQuoteProvider>(services => services.GetRequiredService<CarrierClient>());
+builder.Services.AddMemoryCache(options => options.SizeLimit = 1024);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IQuoteProvider, ResilientQuotes>();
 var app = builder.Build();
 app.MapQuotes();
 app.Run();

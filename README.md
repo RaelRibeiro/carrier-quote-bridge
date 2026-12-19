@@ -4,6 +4,20 @@ An ASP.NET Core service that maps a JSON shipping quote request to a SOAP carrie
 
 ![Carrier Quote Bridge quote request and JSON response from the demo carrier](docs/preview.webp)
 
+## Resilience under repeated quotes
+
+```mermaid
+flowchart LR
+ A[Validated shipment] --> B{30 second cache}
+ B -->|miss| C[Circuit breaker] --> D[SOAP client]
+ D --> E[Validated response] --> B
+ B -->|hit| F[Quote]
+```
+
+Three consecutive upstream failures open the circuit for 15 seconds. A single probe checks recovery. The cache holds at most 1,024 validated quotes and uses both postal code and weight. The [baseline](benchmarks/before.json) and [cached run](benchmarks/after.json) sent 240 identical demo quotes each after warm-up, with eight clients. Median response time changed from 1.97 to 1.51 ms. Tail latency varied substantially on the shared development machine. The carrier is an in-memory SOAP double. Real network latency and cache hit rates must be measured separately.
+
+Start the demo and run `python benchmarks/http_load.py --port 5099` with the port configured for your instance.
+
 ## Run locally
 
 With the .NET 10 SDK:
